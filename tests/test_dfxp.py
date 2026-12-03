@@ -427,6 +427,20 @@ class TestDFXPReader(ReaderTestingMixIn):
         assert caps[0].start == 1000000
         assert caps[0].end == 2000000
 
+    def test_default_tickrate_without_framerate_is_one(self):
+        xml = (
+            '<?xml version="1.0"?>'
+            '<tt xmlns="http://www.w3.org/ns/ttml">'
+            "<body><div xml:lang='en'>"
+            '<p begin="5t" end="12t">X</p>'
+            "</div></body></tt>"
+        )
+        caption_set = DFXPReader().read(xml)
+        caps = caption_set.get_captions("en")
+        # No ttp:tickRate and no ttp:frameRate: one tick per second (TTML 6.2.10)
+        assert caps[0].start == 5000000
+        assert caps[0].end == 12000000
+
     def test_invalid_framerate_multiplier_single_value(self):
         xml = (
             '<?xml version="1.0"?>'
