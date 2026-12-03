@@ -11,7 +11,7 @@ README_PATH = os.path.join(
 
 dependencies = [
     "beautifulsoup4>=4.12.1",
-    "lxml>=4.9.1",
+    "lxml>=4.9.1,!=6.2.0",
     "cssutils>=2.0.0",
 ]
 
@@ -21,7 +21,7 @@ transcript_dependencies = ["nltk==3.10.4"]
 
 setup(
     name="pycaption",
-    version="2.3.17",
+    version="2.3.18",
     description="Closed caption converter",
     long_description=open(README_PATH).read(),
     author="Joe Norton",

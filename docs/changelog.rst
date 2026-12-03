@@ -1,6 +1,21 @@
 Changelog
 ---------
 
+2.3.18
+^^^^^^
+  - Fix ``SAMIWriter`` and ``DFXPWriter`` adding an extra space around
+    inline-styled text (issue #467, PR #470). Both writers added a
+    separator space after a closing tag, and ``SAMIWriter`` after every
+    text node, even when the text next to it already had its own space, so
+    ``Hello <b>world</b> end`` was written as ``Hello  <b>world</b>  end``.
+    The space grew by one more on every round trip through WebVTT, SAMI or
+    DFXP. The separator is now written only when neither side already has
+    whitespace there, so text without its own spaces is separated as before.
+  - Exclude lxml 6.2.0. With it, DFXP attributes read through
+    BeautifulSoup lost their namespace prefix (``tts:fontStyle`` was read
+    as ``fontStyle``), so styling and regions in DFXP input were lost or
+    raised ``KeyError``. lxml 6.2.1 and earlier versions are not affected.
+
 2.3.17
 ^^^^^^
   - Fix caption timestamps of 24 hours or more wrapping around to the
