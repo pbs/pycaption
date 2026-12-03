@@ -183,8 +183,11 @@ class DFXPReader(BaseReader):
 
         if "ttp:tickrate" in tt_attrs:
             self._resolve_explicit_tickrate(tt_attrs)
-        else:
+        elif "ttp:framerate" in tt_attrs:
             self._resolve_default_tickrate(tt_attrs, framerate_str)
+        else:
+            # TTML 6.2.10: with no frame rate either, one tick per second
+            self.tickrate = 1.0
 
     def _resolve_explicit_tickrate(self, tt_attrs):
         """Parse an explicit ttp:tickRate attribute."""
