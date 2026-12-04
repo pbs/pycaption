@@ -25,7 +25,7 @@ class SRTReader(BaseReader):
         contains an arrow ('-->').
         """
         content = self._decode_content(content)
-        lines = content.splitlines()
+        lines = self._skip_leading_blank_lines(content.splitlines())
         if len(lines) < 2:
             return False
         if lines[0].isdigit() and "-->" in lines[1]:
@@ -45,12 +45,14 @@ class SRTReader(BaseReader):
         content = self._decode_content(content)
 
         lines = content.splitlines()
-        start_line = 0
+        # skip blank lines before the first cue
+        start_line = len(lines) - len(self._skip_leading_blank_lines(lines))
+        first_line = start_line
         captions = CaptionList()
 
         while start_line < len(lines):
             if not lines[start_line].isdigit():
-                if start_line > 0 and self._has_cue_after(lines, start_line):
+                if start_line > first_line and self._has_cue_after(lines, start_line):
                     # Stopping here would silently drop every later caption.
                     raise CaptionReadSyntaxError(
                         f"Expected a caption number on line {start_line + 1} but "
@@ -95,6 +97,14 @@ class SRTReader(BaseReader):
             raise CaptionReadNoCaptions("empty caption file")
 
         return caption_set
+
+    @staticmethod
+    def _skip_leading_blank_lines(lines):
+        """Return the lines from the first one that is not blank."""
+        for index, line in enumerate(lines):
+            if line.strip():
+                return lines[index:]
+        return []
 
     @staticmethod
     def _srttomicro(stamp):
