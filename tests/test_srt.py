@@ -233,3 +233,12 @@ class TestSRTWriter:
         )
 
         assert cue == "abab\nefef"
+
+
+@pytest.mark.parametrize("prefix", ["\n", "\r\n\r\n", "  \n"])
+def test_blank_lines_before_the_first_cue_are_skipped(prefix):
+    content = f"{prefix}1\n00:00:01,000 --> 00:00:02,000\nhi\n"
+
+    assert SRTReader().detect(content)
+    captions = SRTReader().read(content).get_captions("en-US")
+    assert [caption.get_text() for caption in captions] == ["hi"]
