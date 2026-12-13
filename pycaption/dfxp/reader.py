@@ -679,7 +679,7 @@ class LayoutInfoScraper:
         return nested_styles + referenced_styles
 
     @classmethod
-    def _get_style_reference_chain(cls, style, styling_tag):
+    def _get_style_reference_chain(cls, style, styling_tag, seen=None):
         """Follow the style reference chain: s1 -> s2 -> ... -> sN.
 
         Returns [s1, s2, ..., sN] by recursively following the style=""
@@ -687,8 +687,10 @@ class LayoutInfoScraper:
 
         :param style: a <style> tag that may reference another style
         :param styling_tag: the <styling> section of the document
+        :param seen: xml:ids already on the chain; a repeat is a cycle
         :rtype: list
-        :raises CaptionReadSyntaxError: if multiple styles share the same xml:id
+        :raises CaptionReadSyntaxError: if multiple styles share the same xml:id,
+            or if the chain loops back on itself
         """
         if not style:
             return []
@@ -706,8 +708,20 @@ class LayoutInfoScraper:
             )
 
             if len(referenced_styles) == 1:
+                if seen is None:
+                    seen = {style.get(DFXP_ATTR_XML_ID) or id(style)}
+                referenced_id = (
+                    referenced_styles[0].get(DFXP_ATTR_XML_ID)
+                    or id(referenced_styles[0])
+                )
+                if referenced_id in seen:
+                    raise CaptionReadSyntaxError(
+                        "Invalid caption file. Style reference chain loops "
+                        f"back on 'xml:id': {reference}"
+                    )
+                seen.add(referenced_id)
                 return result + cls._get_style_reference_chain(
-                    referenced_styles[0], styling_tag
+                    referenced_styles[0], styling_tag, seen
                 )
             elif len(referenced_styles) > 1:
                 raise CaptionReadSyntaxError(

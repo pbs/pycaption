@@ -29,6 +29,36 @@ from pycaption.geometry import (
 from tests.mixins import ReaderTestingMixIn
 
 
+TEST_DFXP_STYLE_CYCLE = """<?xml version="1.0" encoding="utf-8"?>
+<tt xml:lang="en" xmlns:tts="http://www.w3.org/ns/ttml#styling">
+  <head>
+    <styling>
+      <style xml:id="s1" style="s2" tts:color="red"/>
+      <style xml:id="s2" style="s1" tts:color="blue"/>
+    </styling>
+  </head>
+  <body>
+    <div>
+      <p begin="00:00:01.000" end="00:00:05.000" style="s1">hello</p>
+    </div>
+  </body>
+</tt>"""
+
+TEST_DFXP_STYLE_SELF_CYCLE = """<?xml version="1.0" encoding="utf-8"?>
+<tt xml:lang="en" xmlns:tts="http://www.w3.org/ns/ttml#styling">
+  <head>
+    <styling>
+      <style xml:id="s1" style="s1" tts:color="red"/>
+    </styling>
+  </head>
+  <body>
+    <div>
+      <p begin="00:00:01.000" end="00:00:05.000" style="s1">hello</p>
+    </div>
+  </body>
+</tt>"""
+
+
 class TestDFXPReader(ReaderTestingMixIn):
     def setup_class(self):
         self.reader = DFXPReader()
@@ -258,6 +288,17 @@ class TestDFXPReader(ReaderTestingMixIn):
         )
         with pytest.raises(CaptionReadSyntaxError):
             DFXPReader().read(invalid_value_dfxp)
+
+    def test_caption_error_for_style_reference_cycle(self):
+        """Two styles referencing each other must raise, not recurse forever."""
+        cyclic_dfxp = TEST_DFXP_STYLE_CYCLE
+        with pytest.raises(CaptionReadSyntaxError):
+            DFXPReader().read(cyclic_dfxp)
+
+    def test_caption_error_for_self_referencing_style(self):
+        """A style referencing itself must raise, not recurse forever."""
+        with pytest.raises(CaptionReadSyntaxError):
+            DFXPReader().read(TEST_DFXP_STYLE_SELF_CYCLE)
 
     def test_caption_error_for_invalid_or_unsupported_positioning_units(
         self, sample_dfxp_invalid_positioning_value_template
