@@ -2,10 +2,13 @@ name: Publish PyCaption to PyPI
 
 on: workflow_dispatch
 
+permissions:
+  contents: read
+
 jobs:
   call-unit-tests-workflow:
     name: Run unit tests
-    uses: pbs/pycaption/.github/workflows/unit_tests.yml@main
+    uses: ./.github/workflows/unit_tests.yml
     secrets:
       SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
       SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
@@ -15,21 +18,21 @@ jobs:
     needs: call-unit-tests-workflow
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
     - name: Code checks
       run: ./scripts/code_checks/run_code_checks.sh --show-diff-on-failure
 
     - name: Set up Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
       with:
         python-version: "3.10"
 
     - name: Install dependencies
       run: |
-        python -m pip install --upgrade pip
-        pip install build
-        python -m pip install --upgrade twine
+        python -m pip install pip==26.3.1
+        pip install build==1.6.1
+        python -m pip install twine==7.0.0
 
     - name: Build package
       run: python -m build

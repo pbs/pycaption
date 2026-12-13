@@ -29,18 +29,18 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0  # Full history for proper diff
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.11'
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install pip==26.3.1
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
       - name: Determine PR to analyze
@@ -116,7 +116,7 @@ jobs:
           fi
 
       - name: Upload PR review report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: env.ANALYSIS_NEEDED == 'true'
         with:
           name: pr-compliance-report
@@ -180,7 +180,7 @@ jobs:
       - name: Comment on PR
         if: env.ANALYSIS_NEEDED == 'true' && github.event.pull_request.number
         continue-on-error: true
-        uses: actions/github-script@v9
+        uses: actions/github-script@373c709c69115d41ff229c7e5df9f8788daa9553 # v9
         with:
           script: |
             const fs = require('fs');
