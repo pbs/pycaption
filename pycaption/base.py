@@ -19,6 +19,11 @@ logger = logging.getLogger(__name__)
 # `und` a special identifier for an undetermined language according to ISO 639-2
 DEFAULT_LANGUAGE_CODE = os.getenv("PYCAPTION_DEFAULT_LANG", "und")
 
+# Range of a `timedelta` in microseconds.  Captions outside it cannot be
+# formatted by writers, so readers reject them when the Caption is built.
+_TIMEDELTA_MIN_MICROSECONDS = timedelta.min // timedelta(microseconds=1)
+_TIMEDELTA_MAX_MICROSECONDS = timedelta.max // timedelta(microseconds=1)
+
 
 class CaptionConverter:
     """High-level orchestrator: read content with a reader, write with a writer.
@@ -304,6 +309,17 @@ class Caption:
             raise CaptionReadTimingError(
                 "Captions must be initialized with a valid end time"
             )
+        for name, value in (("start", start), ("end", end)):
+            try:
+                in_range = (
+                    _TIMEDELTA_MIN_MICROSECONDS <= value <= _TIMEDELTA_MAX_MICROSECONDS
+                )
+            except TypeError:
+                in_range = False
+            if not in_range:
+                raise CaptionReadTimingError(
+                    f"Caption {name} time is outside the supported range"
+                )
         if not nodes:
             raise CaptionReadError("Node list cannot be empty")
         self.start = start
