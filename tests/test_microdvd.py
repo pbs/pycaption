@@ -54,3 +54,9 @@ class TestMicroDVDReader(ReaderTestingMixIn):
     def test_no_fps_provided(self, missing_fps_sample_microdvd):
         with pytest.raises(CaptionReadTimingError):
             MicroDVDReader().read(missing_fps_sample_microdvd)
+
+    @pytest.mark.parametrize("fps", ["0", "-25", "nan", "inf"])
+    def test_non_positive_or_non_finite_fps(self, fps):
+        content = f"{{0}}{{0}}{fps}\n{{1}}{{25}}Hello"
+        with pytest.raises(CaptionReadTimingError):
+            MicroDVDReader().read(content)

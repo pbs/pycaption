@@ -4,6 +4,7 @@ MicroDVD uses frame-based timing: {start_frame}{end_frame}text|text.
 A special line {0}{0}fps_value sets the framerate (default 25 fps).
 """
 
+import math
 import re
 
 from copy import deepcopy
@@ -81,9 +82,14 @@ class MicroDVDReader(BaseReader):
     def _parse_fps(txt):
         """Parse FPS value from the {0}{0} metadata line."""
         try:
-            return float(txt)
+            fps = float(txt)
         except ValueError:
             raise CaptionReadTimingError("FPS information is not provided")
+        if not math.isfinite(fps) or fps <= 0:
+            raise CaptionReadTimingError(
+                f"FPS must be a positive finite number, got {txt!r}"
+            )
+        return fps
 
     @staticmethod
     def _parse_caption_nodes(txt):
