@@ -334,10 +334,8 @@ class DFXPReader(BaseReader):
             int(clock_time_match.group("seconds")) * MICROSECONDS_PER_UNIT["seconds"]
         )
         if clock_time_match.group("sub_frames"):
-            microseconds += (
-                int(clock_time_match.group("sub_frames").ljust(3, "0"))
-                * MICROSECONDS_PER_UNIT["milliseconds"]
-            )
+            fraction = clock_time_match.group("sub_frames")
+            microseconds += int(fraction[:6].ljust(6, "0"))
         elif clock_time_match.group("frames"):
             microseconds += (
                 int(clock_time_match.group("frames"))
