@@ -194,7 +194,9 @@ styles are silently dropped.
 MicroDVD Reader / Writer
 ------------------------
 
-MicroDVD frame-based subtitle format.
+MicroDVD frame-based subtitle format. The reader accepts a frame rate
+declared with ``{0}{0}`` or a positive numeric rate on a leading ``{1}{1}``
+record. Without a declaration, it uses 25 frames per second.
 
 Supported Styling: - None
 

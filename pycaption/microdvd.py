@@ -1,9 +1,10 @@
 """MicroDVD caption format reader and writer.
 
 MicroDVD uses frame-based timing: {start_frame}{end_frame}text|text.
-A special line {0}{0}fps_value sets the framerate (default 25 fps).
+A {0}{0} declaration or a leading {1}{1} rate sets the framerate (default 25 fps).
 """
 
+import math
 import re
 
 from copy import deepcopy
@@ -45,6 +46,7 @@ class MicroDVDReader(BaseReader):
         lines = content.splitlines()
         captions = CaptionList()
         fps = 25.0
+        first_record = True
         for line in lines:
             if not line:
                 continue
@@ -54,6 +56,16 @@ class MicroDVDReader(BaseReader):
                 raise CaptionReadSyntaxError("Line does not match expected format")
 
             start, end, txt = m.groups()
+
+            if first_record:
+                first_record = False
+                if start == end == "1" and re.fullmatch(
+                    r"[0-9]+(?:\.[0-9]+)?", txt.strip()
+                ):
+                    rate = self._parse_fps(txt)
+                    if math.isfinite(rate) and rate > 0:
+                        fps = rate
+                        continue
 
             if start == "0" and end == "0":
                 fps = self._parse_fps(txt)
@@ -79,7 +91,7 @@ class MicroDVDReader(BaseReader):
 
     @staticmethod
     def _parse_fps(txt):
-        """Parse FPS value from the {0}{0} metadata line."""
+        """Parse the value of a frame rate declaration."""
         try:
             return float(txt)
         except ValueError:
