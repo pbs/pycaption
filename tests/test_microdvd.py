@@ -43,6 +43,23 @@ class TestMicroDVDReader(ReaderTestingMixIn):
         assert abs(17350000 - paragraph.start) < 10**6
         assert abs(18752000 - paragraph.end) < 10**6
 
+    def test_first_frame_fps_declaration(self):
+        source = "{1}{1}24.000\n{24}{48}Hello"
+        captions = self.reader.read(source).get_captions(DEFAULT_LANGUAGE_CODE)
+        assert len(captions) == 1
+        assert captions[0].start == 1000000
+        assert captions[0].end == 2000000
+
+    def test_first_frame_text_is_not_a_declaration(self):
+        captions = self.reader.read("{1}{1}Hello").get_captions(DEFAULT_LANGUAGE_CODE)
+        assert captions[0].get_text() == "Hello"
+
+    def test_later_frame_one_number_is_content(self):
+        source = "{0}{0}24\n{1}{1}30\n{24}{48}Hello"
+        captions = self.reader.read(source).get_captions(DEFAULT_LANGUAGE_CODE)
+        assert captions[0].get_text() == "30"
+        assert captions[1].start == 1000000
+
     def test_empty_file(self, sample_microdvd_empty):
         with pytest.raises(CaptionReadNoCaptions):
             MicroDVDReader().read(sample_microdvd_empty)
