@@ -3,6 +3,12 @@ from tests.mixins import MicroDVDTestingMixIn
 
 
 class TestMicroDVDtoMicroDVD(MicroDVDTestingMixIn):
+    def test_one_frame_cue_keeps_its_duration(self):
+        source = "{200}{201}One frame\n"
+        captions = MicroDVDReader().read(source)
+
+        assert MicroDVDWriter().write(captions) == source
+
     def test_microdvd_to_microdvd_conversion(self, sample_microdvd):
         caption_set = MicroDVDReader().read(sample_microdvd)
         results = MicroDVDWriter().write(caption_set)

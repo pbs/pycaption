@@ -100,6 +100,9 @@ class MicroDVDReader(BaseReader):
     @staticmethod
     def _framestomicro(framenum, fps=25.0):
         """Convert a frame number to microseconds."""
+        # Rounding down twice can lose a frame on write (e.g. 201 at 25 fps).
+        if fps > 0 and fps % 1 == 0:
+            return framenum * 1_000_000 // int(fps)
         return int(framenum / fps * (10**6))
 
 
