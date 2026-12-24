@@ -27,7 +27,7 @@ Captures: hours (or minutes), minutes (or seconds),
 optional :seconds, milliseconds.
 00:01:23.456 or 01:23.456
 """
-VOICE_SPAN_PATTERN = re.compile("<v(\\.\\w+)* ([^>]*)>")
+VOICE_SPAN_PATTERN = re.compile(r"<v(\.[^\s.>]+)* ([^>]*)>")
 """
 Matches a voice span opening tag, capturing the speaker annotation.
 The speaker name is baked into cue text as "Speaker: " prefix.
