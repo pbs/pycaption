@@ -940,6 +940,10 @@ class TestWebVTTInlineMarkupParsing:
         assert len(nodes) == 1
         assert nodes[0].content == "<LAUGHING & WHOOPS!>"
 
+    def test_voice_tag_with_hyphenated_classes(self):
+        nodes = self.reader._parse_cue_text("<v.speaker-1.team Alice>Hi</v>")
+        assert "".join(n.content for n in nodes if n.type_ == 1) == "Alice: Hi"
+
     def test_voice_tag_still_baked_into_text(self):
         nodes = self.reader._parse_cue_text("<v Roger>Hello</v>")
         text_nodes = [n for n in nodes if n.type_ == 1]
