@@ -50,6 +50,7 @@ from .constants import (
 
 # Pretty-print indentation only: \s would also eat U+00A0 line indentation.
 _LEADING_WHITESPACE_RE = re.compile("^(?:[\n\r]+[ \t\n\r]*)?(.+)")
+_LINE_WRAP_RE = re.compile(r"[\n\r]+[ \t\n\r]*")
 
 _DFXP_WRITING_MODE_MAP = {
     "tbrl": WritingDirectionEnum.VERTICAL_RL,
@@ -380,7 +381,14 @@ class DFXPReader(BaseReader):
         if isinstance(tag, NavigableString):
             result = _LEADING_WHITESPACE_RE.search(tag)
             if result:
-                tag_text = result.groups()[0]
+                # Text wrapped over several source lines is one line of caption
+                # text: only <br/> breaks a line.
+                lines = _LINE_WRAP_RE.split(tag[result.start(1) :])
+                if not lines[-1]:
+                    lines.pop()
+                tag_text = " ".join(
+                    [line.rstrip(" \t") for line in lines[:-1]] + lines[-1:]
+                )
                 node = CaptionNode.create_text(tag_text, layout_info=tag.layout_info)
                 self.nodes.append(node)
         elif tag.name == "br":
