@@ -1024,3 +1024,37 @@ class TestDFXPWriterNbspIndentation:
             '"The Story Knife."',
             "\xa0\xa0Part one",
         ]
+
+
+class TestTextWrappedOverSourceLines:
+    @staticmethod
+    def _read(content):
+        return DFXPReader().read(
+            '<tt xml:lang="en" xmlns="http://www.w3.org/ns/ttml" '
+            'xmlns:tts="http://www.w3.org/ns/ttml#styling"><body><div>'
+            f'<p begin="00:00:01.000" end="00:00:03.000">{content}</p>'
+            "</div></body></tt>"
+        )
+
+    @pytest.mark.parametrize(
+        "content, expected",
+        [
+            ("Hello there,\n    my friend", ["Hello there, my friend"]),
+            ("\n    Hello there,\n    my friend\n  ", ["Hello there, my friend"]),
+            ("one \r\n\ttwo\n\n  three", ["one two three"]),
+            ("one<br/>\n  two\n  three", ["one", "two three"]),
+            (
+                '<span tts:fontStyle="italic">one\n  two</span>',
+                ["one two"],
+            ),
+        ],
+    )
+    def test_every_source_line_is_kept(self, content, expected):
+        caption = self._read(content).get_captions("en")[0]
+
+        assert _texts(caption) == expected
+
+    def test_spaces_within_a_source_line_are_unchanged(self):
+        caption = self._read("\n  one   two  \n").get_captions("en")[0]
+
+        assert _texts(caption) == ["one   two  "]
