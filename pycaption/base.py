@@ -8,6 +8,7 @@ CaptionConverter orchestrator and base classes for readers/writers.
 import logging
 import os
 
+from copy import copy
 from datetime import timedelta
 from numbers import Number
 
@@ -544,7 +545,9 @@ class CaptionSet:
         """
         for lang in self.get_languages():
             captions = self.get_captions(lang)
-            out_captions = CaptionList()
+            out_captions = CaptionList(
+                layout_info=getattr(captions, "layout_info", None)
+            )
             for caption in captions:
                 caption.start = caption.start * rate_skew + offset
                 caption.end = caption.end * rate_skew + offset
@@ -569,7 +572,7 @@ def merge_caption_list(captions):
         return CaptionList()
     last_caption = None
     concurrent_captions = CaptionList()
-    merged_captions = CaptionList()
+    merged_captions = CaptionList(layout_info=getattr(captions, "layout_info", None))
     for caption in captions:
         if last_caption:
             last_timespan = last_caption.start, last_caption.end
@@ -589,10 +592,13 @@ def merge_caption_list(captions):
 
 
 def _merge_group(captions):
-    """Merge a group of captions into one, keeping the first caption's timing."""
+    """Merge a group of captions into one, keeping the first caption's timing,
+    style, positioning and mode."""
     new_nodes = []
     for caption in captions:
         if new_nodes:
             new_nodes.append(CaptionNode.create_break())
         new_nodes.extend(caption.nodes)
-    return Caption(captions[0].start, captions[0].end, new_nodes, captions[0].style)
+    merged = copy(captions[0])
+    merged.nodes = new_nodes
+    return merged
