@@ -26,6 +26,7 @@ from ..geometry import (
     UnitEnum,
     WritingDirectionEnum,
 )
+from ..utils import split_lines
 from .constants import (
     ALIGN_SETTING_MAP,
     KNOWN_TAGS,
@@ -159,8 +160,8 @@ class WebVTTReader(BaseReader):
         """
         content = self._decode_content(content)
 
-        # str.splitlines() handles CR, LF, CRLF (W3C WebVTT §3 RULE-FMT-005)
-        lines = content.splitlines()
+        # CR, LF, CRLF only (W3C WebVTT §3 RULE-FMT-005)
+        lines = split_lines(content)
         self._validate_header(lines)
         styles = self._parse_style_blocks(lines)
         captions = self._parse(lines)
@@ -271,9 +272,11 @@ class WebVTTReader(BaseReader):
             self._finalize_cue(state, captions)
             return
 
-        if state.nodes:
-            state.nodes.append(CaptionNode.create_break())
-        state.nodes.extend(self._parse_cue_text(line, state.open_tags))
+        # A line separator inside the text (U+2028...) shows as a line break
+        for text in line.splitlines():
+            if state.nodes:
+                state.nodes.append(CaptionNode.create_break())
+            state.nodes.extend(self._parse_cue_text(text, state.open_tags))
 
     @staticmethod
     def _continue_skip_block(line, state):

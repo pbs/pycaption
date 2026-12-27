@@ -129,6 +129,15 @@ class TestSRTReader(ReaderTestingMixIn):
         assert "\n" not in paragraphs[0].get_text()
         assert "\n" not in paragraphs[1].get_text()
 
+    @pytest.mark.parametrize("separator", ["\u2028", "\u2029", "\x85", "\x0b", "\x0c"])
+    def test_unicode_line_separator_does_not_end_cue(self, separator):
+        srt = (
+            f"1\n00:00:01,000 --> 00:00:03,000\nHello{separator}\nWorld\n\n"
+            f"2\n00:00:04,000 --> 00:00:05,000\nSame{separator}line\n"
+        )
+        captions = self.reader.read(srt).get_captions("en-US")
+        assert [c.get_text() for c in captions] == ["Hello\nWorld", "Same\nline"]
+
     def test_timestamps_without_micro(self, sample_srt_timestamps_without_microseconds):
         captions = self.reader.read(sample_srt_timestamps_without_microseconds)
         first_paragraph = captions.get_captions("en-US")[0]

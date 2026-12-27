@@ -43,6 +43,13 @@ class TestMicroDVDReader(ReaderTestingMixIn):
         assert abs(17350000 - paragraph.start) < 10**6
         assert abs(18752000 - paragraph.end) < 10**6
 
+    @pytest.mark.parametrize("separator", ["\u2028", "\u2029", "\x85", "\x0b", "\x0c"])
+    def test_unicode_line_separator_is_part_of_text(self, separator):
+        captions = MicroDVDReader().read(f"{{25}}{{50}}Hello{separator}World|!\n")
+        paragraphs = captions.get_captions(DEFAULT_LANGUAGE_CODE)
+
+        assert [p.get_text() for p in paragraphs] == ["Hello\nWorld\n!"]
+
     def test_empty_file(self, sample_microdvd_empty):
         with pytest.raises(CaptionReadNoCaptions):
             MicroDVDReader().read(sample_microdvd_empty)
