@@ -1981,6 +1981,16 @@ class TestWebVTTInputValidation:
     def test_detect_with_bom(self, sample_webvtt_with_bom):
         assert self.reader.detect(sample_webvtt_with_bom) is True
 
+    @pytest.mark.parametrize("separator", ["\u2028", "\u2029", "\x85", "\x0b", "\x0c"])
+    def test_unicode_line_separator_does_not_end_cue(self, separator):
+        vtt = (
+            "WEBVTT\n\n"
+            f"00:00:01.000 --> 00:00:03.000\nHello{separator}\nWorld\n\n"
+            f"00:00:04.000 --> 00:00:05.000\nSame{separator}line\n"
+        )
+        captions = self.reader.read(vtt).get_captions("en-US")
+        assert [c.get_text() for c in captions] == ["Hello\nWorld", "Same\nline"]
+
     def test_crlf_line_endings(self):
         vtt = "WEBVTT\r\n\r\n00:00:01.000 --> 00:00:03.000\r\nHello\r\n"
         captions = self.reader.read(vtt)

@@ -23,6 +23,7 @@ from .exceptions import (
     CaptionReadTimingError,
 )
 from .geometry import HorizontalAlignmentEnum
+from .utils import split_lines
 
 
 class MicroDVDReader(BaseReader):
@@ -42,7 +43,7 @@ class MicroDVDReader(BaseReader):
         """
         content = self._decode_content(content)
 
-        lines = content.splitlines()
+        lines = split_lines(content)
         captions = CaptionList()
         fps = 25.0
         for line in lines:
@@ -89,7 +90,8 @@ class MicroDVDReader(BaseReader):
     def _parse_caption_nodes(txt):
         """Build caption nodes from pipe-delimited text."""
         nodes = []
-        for segment in txt.split("|"):
+        # A line separator inside the text (U+2028...) shows as a line break
+        for segment in txt.replace("|", "\n").splitlines():
             if segment != "":
                 nodes.append(CaptionNode.create_text(segment))
                 nodes.append(CaptionNode.create_break())

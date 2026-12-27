@@ -13,6 +13,7 @@ from .base import (
 )
 from .exceptions import CaptionReadNoCaptions, CaptionReadSyntaxError
 from .geometry import HorizontalAlignmentEnum
+from .utils import split_lines
 
 
 class SRTReader(BaseReader):
@@ -44,7 +45,7 @@ class SRTReader(BaseReader):
         """
         content = self._decode_content(content)
 
-        lines = content.splitlines()
+        lines = split_lines(content)
         start_line = 0
         captions = CaptionList()
 
@@ -72,7 +73,13 @@ class SRTReader(BaseReader):
 
             nodes = []
 
-            for line in lines[start_line + 2 : end_line - 1]:
+            # A line separator inside the text (U+2028...) shows as a line break
+            text_lines = [
+                text
+                for line in lines[start_line + 2 : end_line - 1]
+                for text in line.splitlines() or [""]
+            ]
+            for line in text_lines:
                 # skip extra blank lines
                 if not nodes or line != "":
                     nodes.append(CaptionNode.create_text(line))

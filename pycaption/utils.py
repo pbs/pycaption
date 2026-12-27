@@ -1,5 +1,26 @@
 """Shared utility functions for pycaption."""
 
+import re
+
+
+_LINE_TERMINATOR_RE = re.compile("\r\n|\r|\n")
+
+
+def split_lines(content):
+    """Split a line-based caption file at its line terminators: CR, LF or CRLF.
+
+    str.splitlines() also breaks at characters that belong to the text, such as
+    U+2028 LINE SEPARATOR. Right before a line terminator, one of those makes
+    an empty line, which ends the cue early.
+
+    :type content: str
+    :rtype: list[str]
+    """
+    lines = _LINE_TERMINATOR_RE.split(content)
+    if not lines[-1]:
+        lines.pop()
+    return lines
+
 
 def is_leaf(element):
     """Return True if element is a BeautifulSoup leaf (NavigableString or <br>).
