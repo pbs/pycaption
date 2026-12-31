@@ -244,6 +244,31 @@ class TestWebVTTReader(ReaderTestingMixIn):
                 "This cue starts before the previous one.\n"
             )
 
+    @pytest.mark.parametrize(
+        "bad_time",
+        [
+            "00:01.2345",
+            "00:01.234oops",
+            "00:60.000",
+            "60:00.000",
+            "01:60:00.000",
+            "01:00:60.000",
+            "1:00:00.000",
+        ],
+    )
+    def test_malformed_timestamp_is_not_truncated_or_normalized(self, bad_time):
+        for start, end in [("00:00.000", bad_time), (bad_time, "99:00:00.000")]:
+            with pytest.raises(CaptionReadSyntaxError):
+                WebVTTReader().read(f"WEBVTT\n\n{start} --> {end}\ntext\n")
+
+    def test_timestamp_boundaries_with_cue_settings(self):
+        captions = WebVTTReader().read(
+            "WEBVTT\n\n59:59.999 --> 100:00:00.001 align:start\ntext\n"
+        )
+        cue = captions.get_captions("en-US")[0]
+        assert cue.start == 3_599_999_000
+        assert cue.end == 360_000_001_000
+
     def test_ignoring_timing_errors(self):
         # Even if timing errors are ignored, this has to raise an exception
         with pytest.raises(CaptionReadSyntaxError):
@@ -921,6 +946,13 @@ class TestWebVTTInlineMarkupParsing:
         ts_nodes = [n for n in nodes if n.type_ == 2 and "timestamp" in n.content]
         assert len(ts_nodes) == 1
         assert ts_nodes[0].content["timestamp"] == microseconds(0, 1, 23, 456)
+
+    @pytest.mark.parametrize("tag", ["<01:23.4567>", "<01:23.456abc>", "<01:60.000>"])
+    def test_malformed_timestamp_tag_stays_literal(self, tag):
+        nodes = self.reader._parse_cue_text(tag)
+        assert len(nodes) == 1
+        assert nodes[0].type_ == CaptionNode.TEXT
+        assert nodes[0].content == tag
 
     def test_entity_decoding_in_text(self):
         nodes = self.reader._parse_cue_text("A &amp; B &lt;C&gt;")

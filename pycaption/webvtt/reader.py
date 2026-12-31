@@ -501,20 +501,11 @@ class WebVTTReader(BaseReader):
         :returns: Integer microseconds.
         :raises CaptionReadSyntaxError: On invalid format.
         """
-        m = TIMESTAMP_PATTERN.search(timestamp)
+        m = TIMESTAMP_PATTERN.fullmatch(timestamp)
         if not m:
             raise CaptionReadSyntaxError("Invalid timing format.")
 
-        groups = m.groups()
-
-        if groups[2]:
-            return microseconds(
-                groups[0],
-                groups[1],
-                groups[2].replace(":", ""),
-                groups[3],
-            )
-        return microseconds(0, groups[0], groups[1], groups[3])
+        return microseconds(*m.groups(default="0"))
 
     def _parse_cue_text(self, line, open_tags=None):
         """Parse a single line of WebVTT cue text into CaptionNodes.
@@ -616,14 +607,9 @@ class WebVTTReader(BaseReader):
             text = self._decode_entities(tag_str)
             return CaptionNode.create_text(text)
 
-        m = TIMESTAMP_PATTERN.match(inner)
+        m = TIMESTAMP_PATTERN.fullmatch(inner)
         if m:
-            groups = m.groups()
-            if groups[2] is not None:
-                secs = groups[2].replace(":", "")
-                us = microseconds(groups[0], groups[1], secs, groups[3])
-            else:
-                us = microseconds(0, groups[0], groups[1], groups[3])
+            us = microseconds(*m.groups(default="0"))
             return CaptionNode.create_style(True, {"timestamp": us})
 
         tag_name, class_suffix, annotation = self._parse_opening_tag(inner)
