@@ -20,11 +20,12 @@ Captures [start_timestamp], [end_timestamp], and optional [cue_settings]
 from a WebVTT timing line.
 00:00:01.000 --> 00:00:03.000 align:start position:10%
 """
-TIMESTAMP_PATTERN = re.compile(r"^(\d+):(\d{2})(:\d{2})?\.(\d{3})")
+TIMESTAMP_PATTERN = re.compile(
+    r"(?:([0-9]{2,}):)?([0-5][0-9]):([0-5][0-9])\.([0-9]{3})"
+)
 """
 Parses a single WebVTT timestamp into its components.
-Captures: hours (or minutes), minutes (or seconds),
-optional :seconds, milliseconds.
+Captures: optional hours, minutes, seconds, milliseconds.
 00:01:23.456 or 01:23.456
 """
 VOICE_SPAN_PATTERN = re.compile("<v(\\.\\w+)* ([^>]*)>")
