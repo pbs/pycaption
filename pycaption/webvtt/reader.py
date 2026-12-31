@@ -66,6 +66,23 @@ def _covers_base(content, base_props):
     return all(k in content for k in base_props)
 
 
+def _is_cue_identifier(lines, i):
+    """A timing line on the second line of a block makes the first its ID.
+
+    Check both timestamps so an arrow in a CSS comment or NOTE is not enough.
+    """
+    if i == 0 or lines[i - 1] != "" or i + 1 >= len(lines):
+        return False
+    if not lines[i] or "-->" in lines[i]:
+        return False
+    timing = TIMING_LINE_PATTERN.match(lines[i + 1])
+    return bool(
+        timing
+        and TIMESTAMP_PATTERN.fullmatch(timing[1])
+        and TIMESTAMP_PATTERN.fullmatch(timing[2])
+    )
+
+
 class _ParseState:
     """Mutable state container for the line-by-line cue parser.
 
@@ -225,6 +242,9 @@ class WebVTTReader(BaseReader):
         state = _ParseState()
 
         for i, line in enumerate(lines):
+            if _is_cue_identifier(lines, i):
+                state.pending_id = line
+                continue
             self._parse_line(line, i, state, captions)
 
         # Flush the last cue if file doesn't end with a blank line
@@ -713,6 +733,8 @@ class WebVTTReader(BaseReader):
                 in_note_block = line != ""
                 i += 1
                 continue
+            if _is_cue_identifier(lines, i):
+                break
             if _is_note_start(line):
                 in_note_block = True
                 i += 1
@@ -889,7 +911,7 @@ class WebVTTReader(BaseReader):
         in_note_block = False
         css_lines = []
 
-        for line in lines:
+        for i, line in enumerate(lines):
             if in_note_block:
                 in_note_block = line != ""
                 continue
@@ -903,6 +925,8 @@ class WebVTTReader(BaseReader):
                 in_style_block = False
                 continue
 
+            if _is_cue_identifier(lines, i):
+                break
             if _is_note_start(line):
                 in_note_block = True
             elif "-->" in line:

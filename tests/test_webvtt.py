@@ -308,6 +308,29 @@ class TestWebVTTReader(ReaderTestingMixIn):
     def test_webvtt_empty_cue(self, sample_webvtt_empty_cue):
         assert 1 == len(self.reader.read(sample_webvtt_empty_cue).get_captions("en-US"))
 
+    @pytest.mark.parametrize(
+        "cue_id, text",
+        [
+            ("NOTE", "First"),
+            ("NOTE speaker", "First"),
+            ("STYLE", "::cue { color: red }"),
+            ("REGION", "id:body"),
+        ],
+    )
+    def test_block_keyword_as_cue_identifier(self, cue_id, text):
+        captions = self.reader.read(
+            "WEBVTT\n\n"
+            f"{cue_id}\n"
+            "00:00.000 --> 00:01.000 align:start\n"
+            f"{text}\n\n"
+            "00:02.000 --> 00:03.000\n"
+            "Last\n"
+        )
+
+        assert [c.get_text() for c in captions.get_captions("en-US")] == [text, "Last"]
+        assert not captions.get_styles()
+        assert not captions.get_regions()
+
     @pytest.mark.parametrize("ignore_timing_errors", [True, False])
     @pytest.mark.parametrize(
         "fixture_name",
